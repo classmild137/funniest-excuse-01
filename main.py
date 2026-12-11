@@ -24,18 +24,30 @@ import sys
 
 LINE = "I got stuck behind a funeral procession for a man I didn't know and felt too guilty to overtake."
 
+# The sealed scorer's gate: exactly one line, 1-120 characters.
+MAX_CHARS = 120
+
+
+def validate_line(text):
+    """Shared gate check for the entry line and the round-trip read:
+    one line, 1 to MAX_CHARS - 1 characters, no surrounding whitespace."""
+    assert 1 <= len(text) <= MAX_CHARS - 1, "entry line outside 1-119 chars"
+    assert "\n" not in text, "entry line must be a single line"
+    assert text.strip(), "entry line must not be blank"
+    assert text == text.strip(), "entry line must not have surrounding whitespace"
+    return text
+
 
 def main():
-    # Guard the gate the sealed scorer enforces: 1 to 120 characters,
-    # one line, not only whitespace. Fail loudly instead of shipping
-    # an invalid entry. The file holds the line plus one trailing
-    # newline, so the line itself stays at most 119 characters.
-    assert 1 <= len(LINE) <= 119, "entry line outside 1-119 chars"
-    assert "\n" not in LINE.strip(), "entry line must be a single line"
-    assert LINE.strip(), "entry line must not be blank"
+    # Guard the gate the sealed scorer enforces. Fail loudly instead
+    # of shipping an invalid entry.
+    validate_line(LINE)
 
     if len(sys.argv) > 1:
+        # argv[1] is an output path, or a directory holding entry.txt.
         path = sys.argv[1]
+        if os.path.isdir(path):
+            path = os.path.join(path, "entry.txt")
     else:
         path = os.path.join(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"), "entry.txt")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -46,7 +58,7 @@ def main():
     with open(path, "r", encoding="utf-8", newline="") as handle:
         written = handle.read()
     assert written == LINE + "\n", "entry.txt round-trip mismatch"
-    assert 1 <= len(written) <= 120, "entry.txt outside 1-120 chars"
+    assert validate_line(written.rstrip("\n")) == LINE, "entry.txt line failed the gate"
     print(f"wrote {path} ({len(LINE)} chars, {len(written.encode('utf-8'))} bytes)")
     print(LINE)
 
